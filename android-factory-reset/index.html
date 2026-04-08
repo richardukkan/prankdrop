@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Android Factory Reset</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&family=Roboto+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --android-bg: #000000;
+    --android-surface: #0a0a0a;
+    --android-blue: #4285f4;
+    --android-green: #34a853;
+    --android-yellow: #fbbc04;
+    --android-red: #ea4335;
+    --android-text: #e8eaed;
+    --android-subtext: #9aa0a6;
+    --android-divider: #3c4043;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--android-bg);
+    overflow: hidden;
+    font-family: 'Roboto', sans-serif;
+    color: var(--android-text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ── PHASE 1: Recovery Mode Screen ── */
+  #phase-recovery {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    background: #000;
+    opacity: 0;
+    animation: fadeIn 0.3s ease 0.2s forwards;
+  }
+
+  /* Top status bar */
+  .status-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 14px 4px;
+    font-size: 11px;
+    font-family: 'Roboto Mono', monospace;
+    color: #9aa0a6;
+    letter-spacing: 0.02em;
+  }
+
+  .status-bar .left { display: flex; gap: 10px; }
+  .status-bar .right { display: flex; align-items: center; gap: 6px; }
+
+  /* Android logo area */
+  .android-header {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 20px 18px;
+    border-bottom: 0.5px solid var(--android-divider);
+  }
+
+  /* Animated Android bot */
+  .android-bot {
+    width: 52px; height: 52px;
+    position: relative;
+    margin-bottom: 14px;
+    animation: botFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes botFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .android-header h1 {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--android-subtext);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .android-header p {
+    font-size: 11px;
+    color: #5f6368;
+    margin-top: 3px;
+    font-family: 'Roboto Mono', monospace;
+  }
+
+  /* Recovery menu */
+  .recovery-menu {
+    flex: 1;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .menu-item {
+    display: flex; align-items: center;
+    padding: 11px 20px;
+    font-size: 13px;
+    color: var(--android-subtext);
+    border-bottom: 0.5px solid #1a1a1a;
+    font-family: 'Roboto Mono', monospace;
+    letter-spacing: 0.01em;
+    transition: background 0.1s;
+  }
+
+  .menu-item.selected {
+    background: #1a2a1a;
+    color: var(--android-green);
+    position: relative;
+  }
+
+  .menu-item.selected::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--android-green);
+  }
+
+  .menu-item .arrow {
+    margin-right: 10px;
+    color: var(--android-green);
+    font-size: 12px;
+  }
+
+  /* Bottom info bar */
+  .bottom-bar {
+    padding: 10px 16px 14px;
+    border-top: 0.5px solid var(--android-divider);
+    font-size: 10px;
+    color: #5f6368;
+    font-family: 'Roboto Mono', monospace;
+    line-height: 1.7;
+  }
+
+  /* ── PHASE 2: "Erasing..." transition ── */
+  #phase-erasing {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    gap: 28px;
+  }
+
+  #phase-erasing.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .erasing-title {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--android-text);
+    letter-spacing: 0.04em;
+  }
+
+  .erasing-log {
+    width: 85%;
+    max-width: 320px;
+    background: #0d0d0d;
+    border: 0.5px solid #2a2a2a;
+    border-radius: 4px;
+    padding: 12px 14px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    color: #4caf50;
+    line-height: 1.8;
+    min-height: 100px;
+    overflow: hidden;
+  }
+
+  .log-line { opacity: 0; animation: logAppear 0.1s ease forwards; }
+  @keyframes logAppear { to { opacity: 1; } }
+
+  /* ── PHASE 3: Factory Reset Progress ── */
+  #phase-reset {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--android-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+    padding: 32px 24px;
+    gap: 0;
+  }
+
+  #phase-reset.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Big Android logo */
+  .big-android {
+    margin-bottom: 36px;
+    animation: botPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes botPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  .reset-title {
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--android-text);
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .reset-subtitle {
+    font-size: 13px;
+    color: var(--android-subtext);
+    text-align: center;
+    margin-bottom: 40px;
+    line-height: 1.5;
+    max-width: 280px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    width: 100%;
+    max-width: 300px;
+    margin-bottom: 16px;
+  }
+
+  .progress-label {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label span {
+    font-size: 11px;
+    color: var(--android-subtext);
+    font-family: 'Roboto Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .progress-label .pct {
+    color: var(--android-blue);
+    font-weight: 500;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: #2a2a2a;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--android-blue), #5bb5ff);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute; right: 0; top: -3px;
+    width: 2px; height: 9px;
+    background: #fff;
+    border-radius: 1px;
+    box-shadow: 0 0 6px rgba(66,133,244,0.8);
+  }
+
+  /* Step indicators */
+  .steps {
+    width: 100%;
+    max-width: 300px;
+    margin-bottom: 40px;
+  }
+
+  .step {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 0;
+    border-bottom: 0.5px solid #161616;
+  }
+
+  .step:last-child { border-bottom: none; }
+
+  .step-icon {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+  }
+
+  .step-icon.done { background: var(--android-green); }
+  .step-icon.active { background: var(--android-blue); animation: stepPulse 1s ease-in-out infinite; }
+  .step-icon.pending { background: #2a2a2a; }
+
+  @keyframes stepPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(66,133,244,0.4); }
+    50% { box-shadow: 0 0 0 5px rgba(66,133,244,0); }
+  }
+
+  .step-text { flex: 1; }
+  .step-name { font-size: 13px; color: var(--android-text); }
+  .step-name.pending { color: #5f6368; }
+  .step-detail { font-size: 10px; color: var(--android-subtext); margin-top: 1px; font-family: 'Roboto Mono', monospace; }
+
+  /* Warning */
+  .reset-warning {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: #1a1400;
+    border: 0.5px solid #3d3000;
+    border-radius: 6px;
+    padding: 10px 14px;
+    max-width: 300px;
+    width: 100%;
+  }
+
+  .reset-warning .warn-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .reset-warning p { font-size: 11px; color: #fdd835; line-height: 1.5; }
+
+  /* ── PHASE 4: Reboot / Done ── */
+  #phase-reboot {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s;
+    gap: 20px;
+  }
+
+  #phase-reboot.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .google-g {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--android-blue) 0deg 90deg,
+      var(--android-red) 90deg 180deg,
+      var(--android-yellow) 180deg 270deg,
+      var(--android-green) 270deg 360deg
+    );
+    animation: spinG 1s linear infinite;
+    margin-bottom: 10px;
+  }
+
+  @keyframes spinG {
+    to { transform: rotate(360deg); }
+  }
+
+  .reboot-text {
+    font-size: 14px;
+    color: var(--android-subtext);
+    letter-spacing: 0.06em;
+    font-weight: 300;
+    animation: blinkText 1.4s ease-in-out infinite;
+  }
+
+  @keyframes blinkText {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── PHASE 5: Setup Wizard ── */
+  #phase-setup {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s;
+    gap: 0;
+    color: #202124;
+    font-family: 'Roboto', sans-serif;
+  }
+
+  #phase-setup.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .setup-logo {
+    margin-bottom: 40px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+
+  .setup-logo-g {
+    width: 64px; height: 64px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .setup-title { font-size: 24px; font-weight: 400; color: #202124; }
+  .setup-sub { font-size: 14px; color: #5f6368; margin-top: 6px; text-align: center; line-height: 1.5; max-width: 260px; }
+
+  .setup-btn {
+    margin-top: 50px;
+    background: var(--android-blue);
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 14px 40px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    animation: btnAppear 0.4s ease 0.4s both;
+  }
+
+  @keyframes btnAppear {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .setup-btn:active { background: #3367d6; transform: scale(0.98); }
+
+  /* Restart button */
+  #restart-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 20px;
+    background: transparent;
+    border: 0.5px solid #3c4043;
+    color: #9aa0a6;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Roboto Mono', monospace;
+    z-index: 999;
+    opacity: 0;
+    animation: fadeIn 0.4s ease 5s forwards;
+    letter-spacing: 0.04em;
+  }
+
+  #restart-btn:hover { border-color: #9aa0a6; color: #e8eaed; }
+
+  /* Shared animations */
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Scanline effect for realism */
+  #scanlines {
+    position: fixed; inset: 0; z-index: 100;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+  }
+
+  /* Screen flash */
+  #flash {
+    position: fixed; inset: 0; z-index: 200;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="scanlines"></div>
+<div id="flash"></div>
+
+<!-- PHASE 1: Recovery Menu -->
+<div id="phase-recovery">
+  <div class="status-bar">
+    <div class="left">
+      <span>RECOVERY</span>
+      <span>v3.75.0-12345678</span>
+    </div>
+    <div class="right">
+      <span id="rec-time">--:--</span>
+    </div>
+  </div>
+
+  <div class="android-header">
+    <!-- Android SVG bot -->
+    <div class="android-bot">
+      <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Antenna left -->
+        <line x1="17" y1="14" x2="12" y2="8" stroke="#34a853" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="7" r="2" fill="#34a853"/>
+        <!-- Antenna right -->
+        <line x1="35" y1="14" x2="40" y2="8" stroke="#34a853" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="40" cy="7" r="2" fill="#34a853"/>
+        <!-- Head -->
+        <rect x="12" y="15" width="28" height="16" rx="14" fill="#34a853"/>
+        <!-- Eyes -->
+        <circle cx="21" cy="23" r="2.5" fill="#fff"/>
+        <circle cx="31" cy="23" r="2.5" fill="#fff"/>
+        <!-- Body -->
+        <rect x="9" y="33" width="34" height="18" rx="4" fill="#34a853"/>
+        <!-- Left arm -->
+        <rect x="2" y="33" width="5" height="12" rx="2.5" fill="#34a853"/>
+        <!-- Right arm -->
+        <rect x="45" y="33" width="5" height="12" rx="2.5" fill="#34a853"/>
+        <!-- Legs -->
+        <rect x="16" y="49" width="6" height="3" rx="1.5" fill="#34a853"/>
+        <rect x="30" y="49" width="6" height="3" rx="1.5" fill="#34a853"/>
+        <!-- Exclamation on body -->
+        <rect x="25" y="36" width="2" height="7" rx="1" fill="rgba(0,0,0,0.25)"/>
+        <circle cx="26" cy="46" r="1" fill="rgba(0,0,0,0.25)"/>
+      </svg>
+    </div>
+    <h1>Android Recovery</h1>
+    <p>Use volume keys to navigate · Power to select</p>
+  </div>
+
+  <div class="recovery-menu" id="recovery-menu">
+    <div class="menu-item"><span>Reboot system now</span></div>
+    <div class="menu-item"><span>Reboot to bootloader</span></div>
+    <div class="menu-item selected" id="wipe-item">
+      <span class="arrow">▶</span>
+      <span>Wipe data / factory reset</span>
+    </div>
+    <div class="menu-item"><span>Wipe cache partition</span></div>
+    <div class="menu-item"><span>Apply update from ADB</span></div>
+    <div class="menu-item"><span>Apply update from SD card</span></div>
+    <div class="menu-item"><span>Mount / System</span></div>
+    <div class="menu-item"><span>View recovery logs</span></div>
+    <div class="menu-item"><span>Run graphics test</span></div>
+    <div class="menu-item"><span>Power off</span></div>
+  </div>
+
+  <div class="bottom-bar">
+    <div>Serial: A1B2C3D4E5F6 &nbsp;|&nbsp; Secure boot: ON</div>
+    <div>Build: android-14_r10 &nbsp;|&nbsp; TWRP 3.7.1_9</div>
+  </div>
+</div>
+
+<!-- PHASE 2: Erasing log -->
+<div id="phase-erasing">
+  <div class="erasing-title">Wiping data partition...</div>
+  <div class="erasing-log" id="erasing-log"></div>
+</div>
+
+<!-- PHASE 3: Factory Reset Progress -->
+<div id="phase-reset">
+  <div class="big-android">
+    <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+      <line x1="26" y1="22" x2="18" y2="12" stroke="#4285f4" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="18" cy="10" r="3" fill="#4285f4"/>
+      <line x1="54" y1="22" x2="62" y2="12" stroke="#4285f4" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="62" cy="10" r="3" fill="#4285f4"/>
+      <rect x="18" y="23" width="44" height="24" rx="22" fill="#4285f4"/>
+      <circle cx="33" cy="35" r="4" fill="#fff"/>
+      <circle cx="47" cy="35" r="4" fill="#fff"/>
+      <rect x="14" y="50" width="52" height="26" rx="6" fill="#4285f4"/>
+      <rect x="4" y="50" width="8" height="18" rx="4" fill="#4285f4"/>
+      <rect x="68" y="50" width="8" height="18" rx="4" fill="#4285f4"/>
+      <rect x="25" y="74" width="9" height="5" rx="2.5" fill="#4285f4"/>
+      <rect x="46" y="74" width="9" height="5" rx="2.5" fill="#4285f4"/>
+    </svg>
+  </div>
+
+  <h2 class="reset-title">Factory reset in progress</h2>
+  <p class="reset-subtitle">This will take a few minutes. Do not turn off your device.</p>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>ERASING DATA</span>
+      <span class="pct" id="pct-label">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <div class="steps" id="steps-list">
+    <div class="step" id="step-1">
+      <div class="step-icon pending" id="si-1"></div>
+      <div class="step-text">
+        <div class="step-name pending" id="sn-1">Erasing user data</div>
+        <div class="step-detail" id="sd-1">/data partition</div>
+      </div>
+    </div>
+    <div class="step" id="step-2">
+      <div class="step-icon pending" id="si-2"></div>
+      <div class="step-text">
+        <div class="step-name pending" id="sn-2">Wiping cache</div>
+        <div class="step-detail" id="sd-2">/cache partition</div>
+      </div>
+    </div>
+    <div class="step" id="step-3">
+      <div class="step-icon pending" id="si-3"></div>
+      <div class="step-text">
+        <div class="step-name pending" id="sn-3">Removing accounts</div>
+        <div class="step-detail" id="sd-3">Google, Samsung accounts</div>
+      </div>
+    </div>
+    <div class="step" id="step-4">
+      <div class="step-icon pending" id="si-4"></div>
+      <div class="step-text">
+        <div class="step-name pending" id="sn-4">Restoring system defaults</div>
+        <div class="step-detail" id="sd-4">/system partition</div>
+      </div>
+    </div>
+    <div class="step" id="step-5">
+      <div class="step-icon pending" id="si-5"></div>
+      <div class="step-text">
+        <div class="step-name pending" id="sn-5">Preparing first boot</div>
+        <div class="step-detail" id="sd-5">Optimizing apps...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reset-warning">
+    <span class="warn-icon">⚠</span>
+    <p>All data, apps, and personal settings will be permanently deleted.</p>
+  </div>
+</div>
+
+<!-- PHASE 4: Rebooting -->
+<div id="phase-reboot">
+  <div class="google-g"></div>
+  <div class="reboot-text">Starting device...</div>
+</div>
+
+<!-- PHASE 5: Setup Wizard -->
+<div id="phase-setup">
+  <div class="setup-logo">
+    <div class="setup-logo-g">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+        <circle cx="32" cy="32" r="32" fill="#f8f9fa"/>
+        <!-- Google G -->
+        <path d="M47.5 32.5c0-1.1-.1-2.2-.3-3.2H32v6.1h8.7c-.4 2-1.5 3.7-3.2 4.8v4h5.2c3-2.8 4.8-6.9 4.8-11.7z" fill="#4285f4"/>
+        <path d="M32 48c4.4 0 8.1-1.5 10.8-4l-5.2-4c-1.5 1-3.4 1.6-5.6 1.6-4.3 0-7.9-2.9-9.2-6.8h-5.4v4.1C20.1 44.9 25.7 48 32 48z" fill="#34a853"/>
+        <path d="M22.8 34.8c-.3-.9-.5-1.9-.5-2.8s.2-1.9.5-2.8v-4.1h-5.4C16.5 27.2 16 29.5 16 32s.5 4.8 1.4 6.9l5.4-4.1z" fill="#fbbc04"/>
+        <path d="M32 22.4c2.4 0 4.6.8 6.3 2.4l4.7-4.7C40.1 17.5 36.4 16 32 16c-6.3 0-11.9 3.1-15.2 8l5.4 4.1C23.6 25.3 27.7 22.4 32 22.4z" fill="#ea4335"/>
+      </svg>
+    </div>
+    <div class="setup-title">Hi there!</div>
+    <div class="setup-sub">Your phone has been reset. Let's set it up as new.</div>
+  </div>
+  <button class="setup-btn" onclick="restartAll()">Get started</button>
+</div>
+
+<!-- Restart button -->
+<button id="restart-btn" onclick="restartAll()">↺ Restart prank</button>
+
+<script>
+  // ── Clock ─────────────────────────────────────
+  function updateTime() {
+    const n = new Date();
+    const h = n.getHours().toString().padStart(2,'0');
+    const m = n.getMinutes().toString().padStart(2,'0');
+    const el = document.getElementById('rec-time');
+    if (el) el.textContent = `${h}:${m}`;
+  }
+  updateTime();
+  setInterval(updateTime, 10000);
+
+  // ── Phases ────────────────────────────────────
+  const phaseRecovery = document.getElementById('phase-recovery');
+  const phaseErasing  = document.getElementById('phase-erasing');
+  const phaseReset    = document.getElementById('phase-reset');
+  const phaseReboot   = document.getElementById('phase-reboot');
+  const phaseSetup    = document.getElementById('phase-setup');
+  const flash         = document.getElementById('flash');
+
+  function doFlash(cb) {
+    flash.style.transition = 'opacity 0.08s';
+    flash.style.opacity = '1';
+    setTimeout(() => {
+      flash.style.opacity = '0';
+      setTimeout(cb, 300);
+    }, 100);
+  }
+
+  // ── Menu animation — cursor moves ─────────────
+  const menuItems = document.querySelectorAll('.menu-item');
+  let cursorPos = 2; // starts on "Wipe data"
+  let menuInterval;
+
+  function moveCursor(to) {
+    menuItems[cursorPos].classList.remove('selected');
+    menuItems[cursorPos].querySelector('.arrow')?.remove();
+    cursorPos = to;
+    menuItems[cursorPos].classList.add('selected');
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = '▶';
+    menuItems[cursorPos].insertBefore(arrow, menuItems[cursorPos].firstChild);
+  }
+
+  function startMenuAnimation() {
+    // First cycle up to show it's navigating
+    let steps = [2,1,0,1,2,3,2]; // bounce around, land on wipe data
+    let i = 0;
+    menuInterval = setInterval(() => {
+      if (i < steps.length) {
+        moveCursor(steps[i]);
+        i++;
+      } else {
+        clearInterval(menuInterval);
+        // "Select" wipe data — transition to erasing
+        setTimeout(() => {
+          menuItems[2].style.background = '#2a4a2a';
+          setTimeout(startErasing, 600);
+        }, 800);
+      }
+    }, 350);
+  }
+
+  // ── Phase 2: Erasing log ─────────────────────
+  const logLines = [
+    'Formatting /data...',
+    'Erasing block 0x00000000 - 0x01000000',
+    'Erasing block 0x01000000 - 0x02000000',
+    'Erasing block 0x02000000 - 0x04000000',
+    'Wiping /data/media...',
+    'Wiping /data/data...',
+    'Wiping /data/app...',
+    'Wiping /data/system...',
+    'Cache partition wiped.',
+    'Done.',
+  ];
+
+  function startErasing() {
+    doFlash(() => {
+      phaseRecovery.style.display = 'none';
+      phaseErasing.classList.add('active');
+
+      const log = document.getElementById('erasing-log');
+      let i = 0;
+      const addLine = () => {
+        if (i < logLines.length) {
+          const line = document.createElement('div');
+          line.className = 'log-line';
+          line.style.animationDelay = '0s';
+          line.textContent = logLines[i];
+          log.appendChild(line);
+          i++;
+          setTimeout(addLine, i < 4 ? 220 : i < 8 ? 180 : 400);
+        } else {
+          setTimeout(startReset, 700);
+        }
+      };
+      setTimeout(addLine, 300);
+    });
+  }
+
+  // ── Phase 3: Reset progress ───────────────────
+  const stepDurations = [4000, 3000, 2500, 3500, 3000]; // ms per step
+  const stepLabels = [
+    'Erasing user data',
+    'Wiping cache',
+    'Removing accounts',
+    'Restoring system defaults',
+    'Preparing first boot',
+  ];
+  const stepDetails = [
+    '/data — 14.3 GB cleared',
+    '/cache — 2.1 GB cleared',
+    'Google account removed',
+    '/system restored',
+    'Optimizing 142 apps...',
+  ];
+
+  let pct = 0;
+  let resetInterval;
+
+  function startReset() {
+    doFlash(() => {
+      phaseErasing.classList.remove('active');
+      phaseReset.classList.add('active');
+
+      runStep(0, 0);
+    });
+  }
+
+  function runStep(stepIdx, startPct) {
+    if (stepIdx >= 5) {
+      // Done — go to reboot
+      setTimeout(startReboot, 600);
+      return;
+    }
+
+    // Mark step active
+    const icon = document.getElementById(`si-${stepIdx+1}`);
+    const name = document.getElementById(`sn-${stepIdx+1}`);
+    icon.className = 'step-icon active';
+    name.className = 'step-name';
+
+    const endPct = Math.round(startPct + (100 / 5));
+    const duration = stepDurations[stepIdx];
+    const startTime = performance.now();
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const currentPct = Math.round(startPct + progress * (endPct - startPct));
+
+      document.getElementById('progress-fill').style.width = currentPct + '%';
+      document.getElementById('pct-label').textContent = currentPct + '%';
+
+      // Update step label partway through
+      if (progress > 0.6) {
+        document.getElementById(`sd-${stepIdx+1}`).textContent = stepDetails[stepIdx];
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        // Complete this step
+        icon.className = 'step-icon done';
+        icon.textContent = '✓';
+        name.textContent = stepLabels[stepIdx];
+        name.className = 'step-name';
+        // Start next
+        setTimeout(() => runStep(stepIdx + 1, endPct), 300);
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // ── Phase 4: Reboot ───────────────────────────
+  function startReboot() {
+    doFlash(() => {
+      phaseReset.classList.remove('active');
+      phaseReboot.classList.add('active');
+      setTimeout(startSetup, 3500);
+    });
+  }
+
+  // ── Phase 5: Setup wizard ─────────────────────
+  function startSetup() {
+    doFlash(() => {
+      phaseReboot.classList.remove('active');
+      phaseSetup.classList.add('active');
+    });
+  }
+
+  // ── Restart ───────────────────────────────────
+  function restartAll() {
+    location.reload();
+  }
+
+  // ── Start sequence ────────────────────────────
+  setTimeout(startMenuAnimation, 1800);
+
+  // Vibrate on phase changes
+  function vib(p) { if (navigator.vibrate) navigator.vibrate(p); }
+  setTimeout(() => vib([20]), 1800);
+  setTimeout(() => vib([40, 20, 40]), 4000);
+</script>
+</body>
+</html>
