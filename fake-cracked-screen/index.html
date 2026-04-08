@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Cracked Screen</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #000;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Wallpaper background */
+  #wallpaper {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    z-index: 0;
+  }
+
+  #wallpaper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(120, 40, 200, 0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(0, 180, 255, 0.25) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(255, 80, 180, 0.2) 0%, transparent 50%);
+  }
+
+  /* Fake phone UI on wallpaper */
+  #phone-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    pointer-events: none;
+  }
+
+  #clock {
+    font-size: clamp(60px, 18vw, 90px);
+    font-weight: 200;
+    letter-spacing: -2px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  }
+
+  #date {
+    font-size: clamp(14px, 4vw, 18px);
+    font-weight: 400;
+    opacity: 0.85;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  #swipe-hint {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.6);
+    font-family: -apple-system, sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    z-index: 1;
+    pointer-events: none;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.8; }
+  }
+
+  /* SVG crack layer */
+  #crack-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* Glass shatter overlay — darkens around impact */
+  .impact-glow {
+    position: fixed;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9;
+    transform: translate(-50%, -50%);
+    animation: impactFade 0.4s ease-out forwards;
+  }
+
+  @keyframes impactFade {
+    0%   { opacity: 0.9; transform: translate(-50%, -50%) scale(0.2); }
+    40%  { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+  }
+
+  /* Screen flicker on heavy damage */
+  #flicker {
+    position: fixed;
+    inset: 0;
+    background: white;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .do-flicker {
+    animation: flicker 0.15s steps(1) forwards;
+  }
+
+  @keyframes flicker {
+    0%   { opacity: 0.7; }
+    33%  { opacity: 0; }
+    66%  { opacity: 0.4; }
+    100% { opacity: 0; }
+  }
+
+  /* Dead pixel zone after many taps */
+  .dead-zone {
+    position: fixed;
+    background: #000;
+    z-index: 11;
+    pointer-events: none;
+    border-radius: 2px;
+    animation: deadAppear 0.1s ease-out forwards;
+  }
+
+  @keyframes deadAppear {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* Tap count display */
+  #tap-info {
+    position: fixed;
+    top: 20px;
+    right: 16px;
+    z-index: 30;
+    color: rgba(255,255,255,0.5);
+    font-family: -apple-system, sans-serif;
+    font-size: 11px;
+    text-align: right;
+    pointer-events: none;
+    transition: color 0.3s;
+  }
+
+  #tap-info.danger { color: rgba(255, 80, 80, 0.8); }
+
+  /* Screen tint - gets more red with damage */
+  #damage-tint {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.15) 100%);
+    transition: background 0.5s;
+  }
+
+  /* "Send help" message after extreme damage */
+  #sos-msg {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,50,50,0.9);
+    color: white;
+    font-family: -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 20px;
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+    white-space: nowrap;
+  }
+
+  #sos-msg.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="wallpaper"></div>
+
+<div id="phone-ui">
+  <div id="clock">--:--</div>
+  <div id="date">Loading...</div>
+</div>
+
+<div id="swipe-hint">Tap anywhere</div>
+
+<svg id="crack-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+
+<div id="flicker"></div>
+<div id="damage-tint"></div>
+<div id="tap-info">Taps: 0</div>
+<div id="sos-msg">📱 Screen critically damaged!</div>
+
+<script>
+  // ── Clock ──────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    const h = now.getHours().toString().padStart(2,'0');
+    const m = now.getMinutes().toString().padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}`;
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('date').textContent =
+      `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── State ──────────────────────────────────────────────
+  let tapCount = 0;
+  const svg = document.getElementById('crack-layer');
+  const W = () => window.innerWidth;
+  const H = () => window.innerHeight;
+  const flicker = document.getElementById('flicker');
+  const tapInfo = document.getElementById('tap-info');
+  const damageTint = document.getElementById('damage-tint');
+  const sosMsg = document.getElementById('sos-msg');
+  const swipeHint = document.getElementById('swipe-hint');
+
+  // ── Vibration helper ───────────────────────────────────
+  function vibrate(pattern) {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  }
+
+  // ── Random helpers ─────────────────────────────────────
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const randInt = (a, b) => Math.floor(rand(a, b));
+  const choose = arr => arr[randInt(0, arr.length)];
+
+  // ── Draw a single crack branch ─────────────────────────
+  function crackBranch(x, y, angle, length, depth, group, intensity) {
+    if (depth <= 0 || length < 4) return;
+
+    const segments = randInt(3, 6);
+    let cx = x, cy = y;
+    let pathD = `M ${cx} ${cy}`;
+    let a = angle;
+
+    for (let i = 0; i < segments; i++) {
+      a += rand(-28, 28);
+      const segLen = length / segments * rand(0.7, 1.3);
+      cx += Math.cos(a * Math.PI / 180) * segLen;
+      cy += Math.sin(a * Math.PI / 180) * segLen;
+      pathD += ` L ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+
+      // Random sub-branches
+      if (depth > 1 && Math.random() < 0.45) {
+        const branchAngle = a + choose([-1, 1]) * rand(25, 70);
+        const branchLen = length * rand(0.3, 0.6);
+        crackBranch(cx, cy, branchAngle, branchLen, depth - 1, group, intensity * 0.7);
+      }
+    }
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathD);
+    path.setAttribute('stroke', depth > 2 ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.55)');
+    path.setAttribute('stroke-width', (depth * 0.4 * intensity).toFixed(2));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    group.appendChild(path);
+  }
+
+  // ── Main crack spawner ─────────────────────────────────
+  function spawnCrack(x, y) {
+    tapCount++;
+    swipeHint.style.opacity = '0';
+
+    const intensity = Math.min(1 + tapCount * 0.12, 3);
+    const numArms = tapCount < 3 ? randInt(4, 7) : randInt(6, 12);
+    const maxLen = Math.min(rand(80, 160) * intensity, Math.max(W(), H()) * 0.6);
+    const depth = tapCount < 2 ? 2 : tapCount < 5 ? 3 : 4;
+
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    // Impact center circle (dark spot)
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', x);
+    circle.setAttribute('cy', y);
+    circle.setAttribute('r', rand(4, 8) * intensity);
+    circle.setAttribute('fill', 'rgba(0,0,0,0.7)');
+    group.appendChild(circle);
+
+    // Concentric ring cracks around center
+    for (let r = 1; r <= Math.min(tapCount + 1, 4); r++) {
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('cx', x);
+      ring.setAttribute('cy', y);
+      ring.setAttribute('r', r * rand(10, 18) * intensity);
+      ring.setAttribute('fill', 'none');
+      ring.setAttribute('stroke', 'rgba(255,255,255,0.25)');
+      ring.setAttribute('stroke-width', '0.6');
+      ring.setAttribute('stroke-dasharray', `${rand(2,6)} ${rand(3,8)}`);
+      group.appendChild(ring);
+    }
+
+    // Radiating crack arms
+    for (let i = 0; i < numArms; i++) {
+      const angle = (360 / numArms) * i + rand(-15, 15);
+      crackBranch(x, y, angle, maxLen * rand(0.5, 1), depth, group, intensity);
+    }
+
+    svg.appendChild(group);
+
+    // Impact glow
+    const glow = document.createElement('div');
+    glow.className = 'impact-glow';
+    glow.style.left = x + 'px';
+    glow.style.top = y + 'px';
+    glow.style.background = `radial-gradient(circle, rgba(255,255,255,0.6) 0%, rgba(255,180,0,0.2) 50%, transparent 70%)`;
+    document.body.appendChild(glow);
+    setTimeout(() => glow.remove(), 500);
+
+    // Vibration
+    const vPattern = tapCount < 3 ? [30] : tapCount < 6 ? [50, 20, 30] : [80, 30, 80];
+    vibrate(vPattern);
+
+    // Flicker on heavy hits
+    if (tapCount >= 4 && Math.random() < 0.6) {
+      flicker.classList.remove('do-flicker');
+      void flicker.offsetWidth;
+      flicker.classList.add('do-flicker');
+    }
+
+    // Dead pixel zones on heavy damage
+    if (tapCount >= 5 && Math.random() < 0.5) {
+      spawnDeadZone(x, y);
+    }
+
+    // Update damage tint
+    const dmg = Math.min(tapCount / 15, 1);
+    damageTint.style.background = `
+      radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,${0.15 + dmg * 0.4}) 100%),
+      linear-gradient(0deg, rgba(${Math.floor(dmg*60)},0,0,${dmg * 0.3}) 0%, transparent 100%)
+    `;
+
+    // Update tap counter
+    tapInfo.textContent = `Taps: ${tapCount}`;
+    if (tapCount >= 8) tapInfo.classList.add('danger');
+
+    // SOS message
+    if (tapCount === 10) sosMsg.classList.add('visible');
+
+    // Extreme damage — full dark overlay lines
+    if (tapCount >= 12) {
+      spawnScreenTear(x, y);
+    }
+  }
+
+  // ── Dead pixel blotch ──────────────────────────────────
+  function spawnDeadZone(x, y) {
+    const zone = document.createElement('div');
+    zone.className = 'dead-zone';
+    const w = randInt(15, 60);
+    const h = randInt(5, 25);
+    zone.style.width = w + 'px';
+    zone.style.height = h + 'px';
+    zone.style.left = (x + rand(-40, 40)) + 'px';
+    zone.style.top = (y + rand(-30, 30)) + 'px';
+    zone.style.transform = `rotate(${rand(-15,15)}deg)`;
+    document.body.appendChild(zone);
+  }
+
+  // ── Screen tear (extreme damage) ───────────────────────
+  function spawnScreenTear(x, y) {
+    const tear = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const tw = W();
+    const th = randInt(2, 8);
+    const ty = y + rand(-60, 60);
+    tear.setAttribute('x', 0);
+    tear.setAttribute('y', ty);
+    tear.setAttribute('width', tw);
+    tear.setAttribute('height', th);
+    tear.setAttribute('fill', `rgba(0,0,0,${rand(0.4, 0.85)})`);
+    svg.appendChild(tear);
+  }
+
+  // ── Event listeners ────────────────────────────────────
+  function handleTap(e) {
+    e.preventDefault();
+    const touches = e.changedTouches || [e];
+    for (const t of touches) {
+      const x = t.clientX ?? t.pageX;
+      const y = t.clientY ?? t.pageY;
+      spawnCrack(x, y);
+    }
+  }
+
+  document.addEventListener('touchstart', handleTap, { passive: false });
+  document.addEventListener('mousedown', handleTap);
+
+  // ── Resize SVG viewBox ────────────────────────────────
+  function resizeSVG() {
+    svg.setAttribute('viewBox', `0 0 ${W()} ${H()}`);
+    svg.setAttribute('width', W());
+    svg.setAttribute('height', H());
+  }
+  resizeSVG();
+  window.addEventListener('resize', resizeSVG);
+</script>
+</body>
+</html>
