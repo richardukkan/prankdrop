@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="PrankDrop — free browser-based prank tools. No app, no download. Drop a prank, watch them panic.">
+<title>PrankDrop – Free Online Prank Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f7f5f2;
+    --bg-card: #ffffff;
+    --ink: #141414;
+    --ink-mid: #4a4a4a;
+    --ink-dim: #9a9a9a;
+    --accent: #e8380d;
+    --accent-light: #fff1ee;
+    --accent-hover: #c42e09;
+    --border: #e4e0d8;
+    --border-strong: #ccc8be;
+    --green: #1a7a3c;
+    --green-bg: #edf7f1;
+    --amber: #b45309;
+    --amber-bg: #fef9ee;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.1), 0 2px 8px rgba(0,0,0,0.05);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font-display: 'Cabinet Grotesk', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(60px, 10vh, 100px) clamp(24px, 5vw, 40px) clamp(50px, 8vh, 70px);
+    text-align: center;
+  }
+
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1.06;
+    color: var(--ink);
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .hero-title em {
+    font-style: normal;
+    color: var(--accent);
+    position: relative;
+  }
+
+  .hero-title em::after {
+    content: '';
+    position: absolute; bottom: 3px; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    opacity: 0.25;
+  }
+
+  .hero-sub {
+    font-size: 17px; color: var(--ink-mid);
+    line-height: 1.65; margin: 0 auto 32px;
+    max-width: 480px;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+
+  .hero-actions {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: #fff;
+    padding: 13px 26px; border-radius: var(--radius-sm);
+    font-family: var(--font-body); font-size: 15px; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 4px 14px rgba(232,56,13,0.28);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(232,56,13,0.35);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; color: var(--ink);
+    padding: 12px 20px; border-radius: var(--radius-sm);
+    font-family: var(--font-body); font-size: 15px; font-weight: 500;
+    text-decoration: none; border: 1.5px solid var(--border-strong);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+
+  .btn-secondary:hover { border-color: var(--ink-mid); background: var(--bg-card); }
+
+  .hero-trust {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 20px; font-size: 13px; color: var(--ink-dim);
+    animation: fadeUp 0.5s ease 0.3s both;
+  }
+
+  .trust-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); flex-shrink: 0;
+  }
+
+  /* ── STATS STRIP ── */
+  .stats-strip {
+    background: var(--ink);
+    padding: 22px clamp(24px, 5vw, 60px);
+  }
+
+  .stats-inner {
+    max-width: 1120px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-around;
+    flex-wrap: wrap; gap: 16px;
+  }
+
+  .stat-item { text-align: center; }
+
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 900; color: #fff;
+    letter-spacing: -0.5px; line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px; color: rgba(255,255,255,0.4);
+    margin-top: 3px; font-weight: 500;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+
+  .stat-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.1); }
+
+  /* ── SHARED SECTION ── */
+  section { padding: clamp(50px, 8vw, 90px) clamp(24px, 5vw, 60px); }
+  .section-inner { max-width: 1120px; margin: 0 auto; }
+
+  .section-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.5vw, 40px);
+    font-weight: 900; letter-spacing: -0.8px;
+    line-height: 1.15; color: var(--ink);
+    margin-bottom: 10px;
+  }
+
+  .section-sub {
+    font-size: 16px; color: var(--ink-mid);
+    max-width: 500px; line-height: 1.6;
+    margin-bottom: 40px;
+  }
+
+  /* ── TOOLS GRID ── */
+  #tools { background: var(--bg); }
+
+  .tools-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px; margin-bottom: 36px;
+  }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .tool-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    text-decoration: none; color: inherit;
+    position: relative; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tool-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  .tool-card.coming-soon { opacity: 0.5; pointer-events: none; }
+
+  .tool-card-top {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 10px;
+  }
+
+  .tool-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+
+  .difficulty-badge {
+    font-size: 10px; font-weight: 700; padding: 3px 10px;
+    border-radius: 100px; letter-spacing: 0.05em;
+    text-transform: uppercase; flex-shrink: 0;
+  }
+
+  .diff-easy { background: var(--green-bg); color: var(--green); }
+  .diff-medium { background: var(--amber-bg); color: var(--amber); }
+  .diff-evil { background: rgba(232,56,13,0.08); color: var(--accent); }
+  .diff-soon { background: #f3f3f3; color: #aaa; }
+
+  .tool-name {
+    font-family: var(--font-display);
+    font-size: 17px; font-weight: 800;
+    color: var(--ink); letter-spacing: -0.2px;
+  }
+
+  .tool-desc {
+    font-size: 14px; color: var(--ink-mid);
+    line-height: 1.55; flex: 1;
+  }
+
+  .tool-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+
+  .tool-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .tool-tag {
+    font-size: 11px; color: var(--ink-dim);
+    background: var(--bg); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 100px;
+  }
+
+  .tool-arrow {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0;
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  .tool-card:hover .tool-arrow {
+    background: var(--accent);
+    transform: translateX(2px);
+  }
+
+  /* ── HOW IT WORKS ── */
+  #how {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+
+  .how-step { text-align: center; }
+
+  .how-num {
+    width: 52px; height: 52px;
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-size: 20px; font-weight: 900;
+    color: var(--accent); margin: 0 auto 16px;
+  }
+
+  .how-icon { font-size: 28px; margin-bottom: 8px; }
+
+  .how-title {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 800;
+    color: var(--ink); margin-bottom: 8px;
+  }
+
+  .how-desc { font-size: 14px; color: var(--ink-mid); line-height: 1.6; }
+
+  /* ── REACTIONS ── */
+  #reactions {
+    background: var(--accent);
+    padding: clamp(50px, 8vw, 80px) clamp(24px, 5vw, 60px);
+    overflow: hidden;
+  }
+
+  .reactions-inner {
+    max-width: 1120px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 50px; align-items: center;
+  }
+
+  .reactions-text .section-title { color: #fff; }
+  .reactions-text .section-sub { color: rgba(255,255,255,0.75); margin-bottom: 20px; }
+
+  .reaction-cards { display: flex; flex-direction: column; gap: 12px; }
+
+  .reaction-card {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+
+  .reaction-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+
+  .reaction-name {
+    font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 3px;
+  }
+
+  .reaction-text { font-size: 13px; color: rgba(255,255,255,0.82); line-height: 1.4; }
+
+  /* ── DISCLAIMER ── */
+  #disclaimer {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 28px clamp(24px, 5vw, 60px);
+  }
+
+  .disclaimer-inner {
+    max-width: 1120px; margin: 0 auto;
+    display: flex; align-items: flex-start; gap: 14px;
+    background: var(--amber-bg);
+    border: 1px solid rgba(180,83,9,0.2);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+  }
+
+  .disclaimer-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+
+  .disclaimer-text { font-size: 13px; color: #7c4a00; line-height: 1.6; }
+  .disclaimer-text strong { font-weight: 700; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink);
+    padding: clamp(40px, 6vw, 60px) clamp(24px, 5vw, 60px) 28px;
+  }
+
+  .footer-inner { max-width: 1120px; margin: 0 auto; }
+
+  .footer-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 40px; flex-wrap: wrap;
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 24px;
+  }
+
+  .footer-brand { max-width: 260px; }
+
+  .footer-logo {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px; text-decoration: none;
+  }
+
+  .footer-logo-mark {
+    width: 28px; height: 28px; background: var(--accent);
+    border-radius: 7px; display: flex; align-items: center;
+    justify-content: center; font-size: 14px;
+  }
+
+  .footer-logo-text {
+    font-family: var(--font-display); font-size: 17px;
+    font-weight: 800; color: #fff;
+  }
+
+  .footer-tagline { font-size: 13px; color: rgba(255,255,255,0.38); line-height: 1.6; }
+
+  .footer-links-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: rgba(255,255,255,0.38);
+    margin-bottom: 12px;
+  }
+
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+  .footer-links a {
+    font-size: 14px; color: rgba(255,255,255,0.58);
+    text-decoration: none; transition: color 0.15s;
+  }
+
+  .footer-links a:hover { color: #fff; }
+
+  .footer-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    font-size: 12px; color: rgba(255,255,255,0.28);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 860px) {
+    .how-grid { grid-template-columns: 1fr; gap: 24px; }
+    .reactions-inner { grid-template-columns: 1fr; }
+    .stat-divider { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    .tools-grid { grid-template-columns: 1fr; }
+    .footer-top { flex-direction: column; gap: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <h1 class="hero-title">
+    Drop a prank.<br>Watch them <em>panic.</em>
+  </h1>
+  <p class="hero-sub">
+    Browser-based prank tools that look frighteningly real. Send a link, sit back, and enjoy the chaos — no app, no install, no evidence.
+  </p>
+  <div class="hero-actions">
+    <a href="#tools" class="btn-primary">Browse All Pranks →</a>
+    <a href="#how" class="btn-secondary">How it works</a>
+  </div>
+  <div class="hero-trust">
+    <div class="trust-dot"></div>
+    Safe for your device &nbsp;·&nbsp; Reveals itself as a joke &nbsp;·&nbsp; Completely free
+  </div>
+</div>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="stats-inner">
+    <div class="stat-item">
+      <div class="stat-num">6+</div>
+      <div class="stat-label">Free Prank Tools</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">0</div>
+      <div class="stat-label">Downloads Required</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Browser-Based</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Reactions Guaranteed</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLS -->
+<section id="tools">
+  <div class="section-inner">
+    <div class="tools-header">
+      <div>
+        <div class="section-label">✦ The Arsenal</div>
+        <h2 class="section-title">Pick your prank</h2>
+        <p class="section-sub">Every tool is free, instant, and built to look disturbingly real.</p>
+      </div>
+      <a href="/tools" class="btn-secondary" style="white-space:nowrap;">View all tools →</a>
+    </div>
+
+    <div class="tools-grid">
+
+      <a href="/fake-cracked-screen" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">📱</div>
+          <span class="difficulty-badge diff-evil">Evil</span>
+        </div>
+        <div class="tool-name">Fake Cracked Screen</div>
+        <div class="tool-desc">Tap anywhere and watch realistic cracks spread from every impact. Escalates with every tap — dead pixels, flicker, the works.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">Mobile</span>
+            <span class="tool-tag">Touch</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <a href="/android-factory-reset" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">🤖</div>
+          <span class="difficulty-badge diff-evil">Evil</span>
+        </div>
+        <div class="tool-name">Android Factory Reset</div>
+        <div class="tool-desc">A full Android recovery sequence — menu navigation, erasing log, progress bar, reboot, setup wizard. Plays out automatically over 25 seconds.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">Android</span>
+            <span class="tool-tag">Auto-play</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <a href="/youve-been-hacked" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">💀</div>
+          <span class="difficulty-badge diff-evil">Evil</span>
+        </div>
+        <div class="tool-name">You've Been Hacked</div>
+        <div class="tool-desc">A 5-minute countdown with matrix rain, fake IP address, live threat log, and a file counter ticking upward. The most dramatic prank on the site.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">Countdown</span>
+            <span class="tool-tag">Desktop</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <a href="/fake-antivirus-alert" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">🛡️</div>
+          <span class="difficulty-badge diff-medium">Medium</span>
+        </div>
+        <div class="tool-name">Fake Antivirus Alert</div>
+        <div class="tool-desc">Pixel-perfect Windows Security with 4 fake threats, a live scan bar, and a removal modal that clears each virus one by one before the reveal.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">Windows</span>
+            <span class="tool-tag">Desktop</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <a href="/fake-iphone-alerts" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">📵</div>
+          <span class="difficulty-badge diff-medium">Medium</span>
+        </div>
+        <div class="tool-name">Fake iPhone Alerts</div>
+        <div class="tool-desc">Two modes: iPhone Storage Full (127.9 GB used, 47 MB left) and SIM Locked with a working PIN pad and attempt countdown. Identical to real iOS.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">iOS</span>
+            <span class="tool-tag">2-in-1</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <a href="/bbm-simulator" class="tool-card">
+        <div class="tool-card-top">
+          <div class="tool-icon">📟</div>
+          <span class="difficulty-badge diff-easy">Easy</span>
+        </div>
+        <div class="tool-name">BBM Simulator</div>
+        <div class="tool-desc">Fully interactive BlackBerry Messenger from 2011. Real chat histories, typing indicators, read receipts, mood updates, and PINs.</div>
+        <div class="tool-footer">
+          <div class="tool-tags">
+            <span class="tool-tag">Nostalgia</span>
+            <span class="tool-tag">Interactive</span>
+          </div>
+          <div class="tool-arrow">→</div>
+        </div>
+      </a>
+
+      <div class="tool-card coming-soon">
+        <div class="tool-card-top">
+          <div class="tool-icon">💻</div>
+          <span class="difficulty-badge diff-soon">Coming Soon</span>
+        </div>
+        <div class="tool-name">Fake Windows Update</div>
+        <div class="tool-desc">The update that never ends. Configuring updates 0% — please don't turn off your PC.</div>
+        <div class="tool-footer">
+          <div class="tool-tags"><span class="tool-tag">Windows</span></div>
+          <div class="tool-arrow" style="background:#ddd;">→</div>
+        </div>
+      </div>
+
+      <div class="tool-card coming-soon">
+        <div class="tool-card-top">
+          <div class="tool-icon">🔒</div>
+          <span class="difficulty-badge diff-soon">Coming Soon</span>
+        </div>
+        <div class="tool-name">FBI Warning Screen</div>
+        <div class="tool-desc">This device has been locked by the Federal Bureau of Investigation. You have 24 hours.</div>
+        <div class="tool-footer">
+          <div class="tool-tags"><span class="tool-tag">Desktop</span></div>
+          <div class="tool-arrow" style="background:#ddd;">→</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div style="text-align:center; max-width:560px; margin:0 auto 50px;">
+      <div class="section-label">✦ Simple as that</div>
+      <h2 class="section-title">Three steps to chaos</h2>
+      <p class="section-sub" style="margin:0 auto;">No setup, no sign-in, no waiting. Just pick, share, and watch.</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-step reveal">
+        <div class="how-num">1</div>
+        <div class="how-icon">🎯</div>
+        <div class="how-title">Pick a Prank</div>
+        <div class="how-desc">Browse the tool library and choose the one that best matches your target. Know your audience — some are gentle, some are downright evil.</div>
+      </div>
+      <div class="how-step reveal" style="transition-delay:0.1s;">
+        <div class="how-num">2</div>
+        <div class="how-icon">📲</div>
+        <div class="how-title">Send the Link</div>
+        <div class="how-desc">Copy the URL and drop it in a WhatsApp, iMessage, or any chat app. Or load it directly on their device while they're not looking.</div>
+      </div>
+      <div class="how-step reveal" style="transition-delay:0.2s;">
+        <div class="how-num">3</div>
+        <div class="how-icon">😂</div>
+        <div class="how-title">Watch the Chaos</div>
+        <div class="how-desc">Sit back and enjoy the reaction. Every tool reveals itself as a joke at the end — so the panic is short-lived, but the memory lasts forever.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REACTIONS -->
+<section id="reactions">
+  <div class="reactions-inner">
+    <div class="reactions-text">
+      <div class="section-label" style="color:rgba(255,255,255,0.55);">✦ The Reactions</div>
+      <h2 class="section-title">They never see it coming.</h2>
+      <p class="section-sub">The best pranks reveal themselves before anyone loses their mind. PrankDrop keeps it fun — always.</p>
+      <a href="#tools" class="btn-secondary" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.3);">Pick a prank →</a>
+    </div>
+    <div class="reaction-cards">
+      <div class="reaction-card">
+        <div class="reaction-avatar">😱</div>
+        <div>
+          <div class="reaction-name">Ashley M. — via WhatsApp</div>
+          <div class="reaction-text">"I LITERALLY called Apple Support. I hate you so much 😭😭"</div>
+        </div>
+      </div>
+      <div class="reaction-card">
+        <div class="reaction-avatar">😤</div>
+        <div>
+          <div class="reaction-name">Tyler B. — office prank</div>
+          <div class="reaction-text">"I was already Googling how to stop a factory reset. My hands were shaking."</div>
+        </div>
+      </div>
+      <div class="reaction-card">
+        <div class="reaction-avatar">😂</div>
+        <div>
+          <div class="reaction-name">Jordan H. — sent the link</div>
+          <div class="reaction-text">"My dad saw YOU'VE BEEN HACKED and just put the phone face-down and walked away 💀"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DISCLAIMER -->
+<div id="disclaimer">
+  <div class="disclaimer-inner">
+    <div class="disclaimer-icon">⚠️</div>
+    <div class="disclaimer-text">
+      <strong>Use responsibly.</strong> PrankDrop tools are for harmless entertainment between friends, family, and colleagues. Every tool automatically reveals itself as a joke. Never use these tools to cause genuine distress, on strangers, or in any context where someone might take real action. Always know your audience. PrankDrop is not responsible for misuse.
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" class="footer-logo">
+          <div class="footer-logo-mark">💣</div>
+          <span class="footer-logo-text">PrankDrop</span>
+        </a>
+        <p class="footer-tagline">Free browser-based prank tools. Drop a prank, watch them panic. No app. No download. Always free.</p>
+      </div>
+      <div>
+        <div class="footer-links-title">Tools</div>
+        <ul class="footer-links">
+          <li><a href="/fake-cracked-screen">Fake Cracked Screen</a></li>
+          <li><a href="/android-factory-reset">Android Factory Reset</a></li>
+          <li><a href="/youve-been-hacked">You've Been Hacked</a></li>
+          <li><a href="/fake-antivirus-alert">Fake Antivirus Alert</a></li>
+          <li><a href="/fake-iphone-alerts">Fake iPhone Alerts</a></li>
+          <li><a href="/bbm-simulator">BBM Simulator</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-links-title">Site</div>
+        <ul class="footer-links">
+          <li><a href="/blog">Blog</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/tools">All Tools</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-links-title">Legal</div>
+        <ul class="footer-links">
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Use</a></li>
+          <li><a href="/disclaimer">Disclaimer</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 PrankDrop. All rights reserved.</span>
+      <span>Made for harmless mischief only. Prank responsibly.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+</script>
+</body>
+</html>
